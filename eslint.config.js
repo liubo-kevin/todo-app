@@ -15,8 +15,15 @@ export default defineConfig([
       reactRefresh.configs.vite,           // React Refresh（热更新）规则
     ],
     languageOptions: {
-      globals: globals.browser,
+      globals: { ...globals.browser, ...globals.node },
       parserOptions: { ecmaFeatures: { jsx: true } },
+    },
+  },
+  {
+    // 测试文件使用 vitest 环境
+    files: ['src/test/**'],
+    languageOptions: {
+      globals: { ...globals.browser, vi: true, describe: true, it: true, expect: true, beforeEach: true },
     },
   },
 ])

@@ -22,7 +22,7 @@ export function ProgressBar({ stats }) {
           {progress}%
         </motion.span>
       </div>
-      <div className="h-3 rounded-full bg-white/5 overflow-hidden relative">
+      <div className="h-3 rounded-full bg-white/5 overflow-hidden relative" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} aria-label={`已完成 ${completed} 项，共 ${total} 项`}>
         <motion.div
           className="h-full rounded-full bg-gradient-to-r from-violet-500 via-purple-500 to-pink-500 relative overflow-hidden"
           initial={{ width: 0 }}

@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { TrashIcon } from '@heroicons/react/24/outline'
+import { TrashIcon, MagnifyingGlassIcon, ArrowPathIcon } from '@heroicons/react/24/outline'
 import { useTodos } from './hooks/useTodos'
 import { TodoInput } from './components/TodoInput'
 import { TodoItem } from './components/TodoItem'
@@ -10,25 +10,33 @@ import { FilterBar } from './components/FilterBar'
 /**
  * 应用根组件
  * - 整合所有子组件构成完整的 Todo 应用
- * - 管理筛选状态（状态筛选 + 分类筛选）
+ * - 管理筛选状态（状态筛选 + 分类筛选 + 搜索 + 排序）
  */
 export default function App() {
-  const { todos, addTodo, toggleTodo, deleteTodo, editTodo, clearCompleted, stats, categories, priorities } = useTodos()
+  const { todos, addTodo, toggleTodo, deleteTodo, editTodo, clearCompleted, undoDelete, lastDeleted, stats, categories, priorities, sortOptions, sortTodos } = useTodos()
 
   // 筛选状态：全部 / 进行中 / 已完成
   const [filter, setFilter] = useState('all')
   // 分类筛选状态
   const [categoryFilter, setCategoryFilter] = useState('all')
+  // 搜索关键词
+  const [searchQuery, setSearchQuery] = useState('')
+  // 排序方式
+  const [sortBy, setSortBy] = useState('newest')
+  // 是否显示排序选择器
+  const [showSortMenu, setShowSortMenu] = useState(false)
 
   // 根据筛选条件过滤 todo 列表，用 useMemo 避免不必要的重复计算
   const filteredTodos = useMemo(() => {
-    return todos.filter(todo => {
+    let result = todos.filter(todo => {
       if (filter === 'active' && todo.completed) return false
       if (filter === 'completed' && !todo.completed) return false
       if (categoryFilter !== 'all' && todo.category !== categoryFilter) return false
+      if (searchQuery.trim() && !todo.text.toLowerCase().includes(searchQuery.trim().toLowerCase())) return false
       return true
     })
-  }, [todos, filter, categoryFilter])
+    return sortTodos(result, sortBy)
+  }, [todos, filter, categoryFilter, searchQuery, sortBy, sortTodos])
 
   return (
     <div className="relative min-h-screen w-full overflow-hidden bg-[#0a0a0f] text-white">
@@ -84,6 +92,26 @@ export default function App() {
           />
         </motion.div>
 
+        {/* Search */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.25 }}
+          className="mb-4"
+        >
+          <div className="relative">
+            <MagnifyingGlassIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="搜索任务..."
+              className="w-full bg-white/5 border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-white text-sm outline-none focus:border-violet-500/50 smooth-all"
+              aria-label="搜索任务"
+            />
+          </div>
+        </motion.div>
+
         {/* Filters */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -91,10 +119,46 @@ export default function App() {
           transition={{ delay: 0.3 }}
           className="mb-6 flex items-center justify-between px-2"
         >
-          <FilterBar filter={filter} onFilterChange={setFilter} categories={categories} />
+          <FilterBar filter={filter} onFilterChange={setFilter} />
 
-          {/* Category filter chips */}
           <div className="flex items-center gap-2">
+            {/* Sort button */}
+            <div className="relative">
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => setShowSortMenu(!showSortMenu)}
+                className="px-3 py-2 rounded-xl text-sm font-medium text-white/40 hover:text-white/70 hover:bg-white/5 smooth-all"
+                aria-label="排序方式"
+              >
+                {sortOptions.find(o => o.id === sortBy)?.label || '排序'} ▾
+              </motion.button>
+              {showSortMenu && (
+                <motion.div
+                  initial={{ opacity: 0, y: -10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="absolute right-0 top-full mt-2 bg-[#1a1a2e] border border-white/10 rounded-xl shadow-xl overflow-hidden z-20"
+                >
+                  {sortOptions.map(opt => (
+                    <button
+                      key={opt.id}
+                      onClick={() => { setSortBy(opt.id); setShowSortMenu(false) }}
+                      className={`block w-full text-left px-4 py-2.5 text-sm whitespace-nowrap smooth-all ${
+                        sortBy === opt.id
+                          ? 'text-white bg-violet-500/20'
+                          : 'text-white/50 hover:text-white hover:bg-white/5'
+                      }`}
+                      aria-label={`按${opt.label}排序`}
+                    >
+                      {opt.label}
+                      {sortBy === opt.id && ' ✓'}
+                    </button>
+                  ))}
+                </motion.div>
+              )}
+            </div>
+
+            {/* Category filter chips */}
             {categories.filter(c => c.id !== 'all').map(cat => (
               <motion.button
                 key={cat.id}
@@ -108,6 +172,9 @@ export default function App() {
                 }`}
                 style={{ background: cat.color }}
                 title={cat.label}
+                aria-label={`筛选${cat.label}分类`}
+                role="checkbox"
+                aria-checked={categoryFilter === cat.id}
               />
             ))}
             {categoryFilter !== 'all' && (
@@ -116,6 +183,7 @@ export default function App() {
                 whileTap={{ scale: 0.95 }}
                 onClick={() => setCategoryFilter('all')}
                 className="text-white/40 hover:text-white/70 ml-2 text-sm font-medium"
+                aria-label="清除分类筛选"
               >
                 ✕
               </motion.button>
@@ -139,6 +207,7 @@ export default function App() {
                 onDelete={deleteTodo}
                 onEdit={editTodo}
                 categories={categories}
+                priorities={priorities}
               />
             ))}
           </AnimatePresence>
@@ -155,13 +224,25 @@ export default function App() {
                 animate={{ y: [0, -10, 0] }}
                 transition={{ duration: 2, repeat: Infinity }}
               >
-                {filter === 'completed' ? '🎯' : filter === 'active' ? '🎉' : '📝'}
+                {searchQuery ? '🔍' : filter === 'completed' ? '🎯' : filter === 'active' ? '🎉' : '📝'}
               </motion.div>
               <p className="text-white/40 text-lg font-medium">
-                {filter === 'completed' ? '还没有已完成的任务' : filter === 'active' ? '所有任务都已完成！' : '开始添加你的第一个任务吧'}
+                {searchQuery
+                  ? '没有找到匹配的任务'
+                  : filter === 'completed'
+                    ? '还没有已完成的任务'
+                    : filter === 'active'
+                      ? '所有任务都已完成！'
+                      : '开始添加你的第一个任务吧'}
               </p>
               <p className="text-white/20 text-sm mt-2">
-                {filter === 'completed' ? '完成一些任务后会在这里显示' : filter === 'active' ? '继续保持！' : '点击上方输入框开始'}
+                {searchQuery
+                  ? '试试其他关键词'
+                  : filter === 'completed'
+                    ? '完成一些任务后会在这里显示'
+                    : filter === 'active'
+                      ? '继续保持！'
+                      : '点击上方输入框开始'}
               </p>
             </motion.div>
           )}
@@ -179,6 +260,7 @@ export default function App() {
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
               className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-white/40 hover:text-red-400 hover:bg-red-500/10 hover:border-red-500/30 border border-transparent text-sm font-medium smooth-all"
+              aria-label={`清除已完成的任务（${stats.completed} 项）`}
             >
               <TrashIcon className="w-4 h-4" />
               清除已完成的任务 ({stats.completed})
@@ -196,6 +278,34 @@ export default function App() {
           左滑删除 · 点击复选框完成 · 双击编辑
         </motion.p>
       </div>
+
+      {/* Undo Toast */}
+      <AnimatePresence>
+        {lastDeleted && (
+          <motion.div
+            initial={{ opacity: 0, y: 50 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 50 }}
+            className="fixed bottom-8 left-1/2 -translate-x-1/2 z-50"
+          >
+            <motion.div
+              className="flex items-center gap-3 px-5 py-3 rounded-2xl bg-[#1a1a2e] border border-white/10 shadow-2xl"
+            >
+              <span className="text-white/70 text-sm">任务已删除</span>
+              <motion.button
+                onClick={undoDelete}
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-violet-500/20 text-violet-400 text-sm font-medium hover:bg-violet-500/30 smooth-all"
+                aria-label="撤销删除"
+              >
+                <ArrowPathIcon className="w-4 h-4" />
+                撤销
+              </motion.button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }

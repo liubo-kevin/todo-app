@@ -4,7 +4,7 @@ import { motion } from 'framer-motion'
  * 筛选栏组件
  * - 提供「全部 / 进行中 / 已完成」三种筛选模式
  */
-export function FilterBar({ filter, onFilterChange, categories }) {
+export function FilterBar({ filter, onFilterChange }) {
   const filters = [
     { id: 'all', label: '全部', icon: '📋' },
     { id: 'active', label: '进行中', icon: '⚡' },
@@ -24,6 +24,8 @@ export function FilterBar({ filter, onFilterChange, categories }) {
               ? 'bg-white/10 text-white ring-1 ring-white/20'
               : 'text-white/40 hover:text-white/70 hover:bg-white/5'
           }`}
+          aria-label={`筛选: ${f.label}`}
+          aria-pressed={filter === f.id}
         >
           <span className="mr-1.5">{f.icon}</span>
           {f.label}
