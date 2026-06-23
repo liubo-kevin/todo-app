@@ -47,6 +47,7 @@ export function TodoInput({ onAdd, categories, priorities }) {
               whileHover={{ scale: 1.1, rotate: 90 }}
               whileTap={{ scale: 0.85 }}
               className="w-11 h-11 rounded-xl bg-gradient-to-br from-violet-500 via-purple-500 to-indigo-500 flex items-center justify-center mr-4 flex-shrink-0 glow-violet"
+              aria-label="添加任务"
             >
               <PlusIcon className="w-6 h-6 text-white" />
             </motion.button>
@@ -57,6 +58,7 @@ export function TodoInput({ onAdd, categories, priorities }) {
               onChange={(e) => setText(e.target.value)}
               placeholder="添加新任务..."
               className="flex-1 bg-transparent text-white placeholder-white/40 outline-none text-lg font-medium"
+              aria-label="新任务内容"
             />
             <AnimatePresence>
               {text.trim() && (
@@ -100,6 +102,8 @@ export function TodoInput({ onAdd, categories, priorities }) {
                         style={{
                           background: category === cat.id ? cat.color : 'transparent',
                         }}
+                        aria-label={`分类: ${cat.label}`}
+                        aria-pressed={category === cat.id}
                       >
                         {cat.label}
                       </motion.button>
@@ -120,6 +124,8 @@ export function TodoInput({ onAdd, categories, priorities }) {
                         className={`w-8 h-8 rounded-xl flex items-center justify-center text-base smooth-all ${
                           priority === p.id ? 'bg-white/15 scale-110 ring-1 ring-white/30' : 'opacity-40 hover:opacity-70'
                         }`}
+                        aria-label={`优先级: ${p.label}`}
+                        aria-pressed={priority === p.id}
                       >
                         {p.emoji}
                       </motion.button>

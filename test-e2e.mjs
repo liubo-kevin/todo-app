@@ -1,4 +1,5 @@
 import { chromium } from 'playwright';
+import { expect } from 'playwright/test';
 
 const BASE_URL = 'http://localhost:5173';
 
@@ -24,11 +25,12 @@ async function runTests() {
 
     // 测试 2: 添加任务
     console.log('\n✓ 测试 2: 添加任务');
-    const input = await page.locator('input[placeholder="添加新任务..."]');
+    const input = page.locator('input[placeholder="添加新任务..."]');
     await input.fill('测试任务 1');
     await page.keyboard.press('Enter');
-    await page.waitForTimeout(500);
-    const taskCount1 = await page.locator('.group').count();
+    // 等待任务列表出现
+    await expect(page.locator('text=测试任务 1')).toBeVisible({ timeout: 3000 });
+    const taskCount1 = await page.locator('[role="checkbox"]').count();
     console.log(`  - 任务数量: ${taskCount1}`);
     results.push({ test: '添加任务', passed: taskCount1 === 1 });
 
@@ -36,76 +38,90 @@ async function runTests() {
     console.log('\n✓ 测试 3: 添加多个任务');
     await input.fill('测试任务 2');
     await page.keyboard.press('Enter');
-    await page.waitForTimeout(300);
+    await expect(page.locator('text=测试任务 2')).toBeVisible({ timeout: 3000 });
+
     await input.fill('测试任务 3');
     await page.keyboard.press('Enter');
-    await page.waitForTimeout(300);
-    const taskCount2 = await page.locator('.group').count();
+    await expect(page.locator('text=测试任务 3')).toBeVisible({ timeout: 3000 });
+
+    const taskCount2 = await page.locator('[role="checkbox"]').count();
     console.log(`  - 任务数量: ${taskCount2}`);
     results.push({ test: '添加多个任务', passed: taskCount2 === 3 });
 
     // 测试 4: 完成任务
     console.log('\n✓ 测试 4: 完成任务');
-    const firstCheckbox = await page.locator('.group').first().locator('button').first();
+    const firstCheckbox = page.locator('[role="checkbox"]').first();
     await firstCheckbox.click();
-    await page.waitForTimeout(300);
+    await expect(page.locator('.line-through')).toHaveCount(1, { timeout: 3000 });
     const completedText = await page.locator('.line-through').count();
     console.log(`  - 已完成任务数: ${completedText}`);
     results.push({ test: '完成任务', passed: completedText === 1 });
 
     // 测试 5: 筛选功能
     console.log('\n✓ 测试 5: 筛选功能 - 进行中');
-    const activeFilter = await page.locator('button:has-text("进行中")');
+    const activeFilter = page.locator('button[aria-label="筛选: 进行中"]');
     await activeFilter.click();
-    await page.waitForTimeout(300);
-    const activeCount = await page.locator('.group').count();
+    await expect(page.locator('[role="checkbox"]')).toHaveCount(2, { timeout: 3000 });
+    const activeCount = await page.locator('[role="checkbox"]').count();
     console.log(`  - 进行中任务数: ${activeCount}`);
     results.push({ test: '筛选 - 进行中', passed: activeCount === 2 });
 
     console.log('\n✓ 测试 6: 筛选功能 - 已完成');
-    const completedFilter = await page.locator('button:has-text("已完成")');
+    const completedFilter = page.locator('button[aria-label="筛选: 已完成"]');
     await completedFilter.click();
-    await page.waitForTimeout(300);
-    const completedCount = await page.locator('.group').count();
+    await expect(page.locator('[role="checkbox"]')).toHaveCount(1, { timeout: 3000 });
+    const completedCount = await page.locator('[role="checkbox"]').count();
     console.log(`  - 已完成任务数: ${completedCount}`);
     results.push({ test: '筛选 - 已完成', passed: completedCount === 1 });
 
     // 测试 7: 全部筛选
     console.log('\n✓ 测试 7: 筛选功能 - 全部');
-    const allFilter = await page.locator('button:has-text("全部")');
+    const allFilter = page.locator('button[aria-label="筛选: 全部"]');
     await allFilter.click();
-    await page.waitForTimeout(300);
-    const allCount = await page.locator('.group').count();
+    await expect(page.locator('[role="checkbox"]')).toHaveCount(3, { timeout: 3000 });
+    const allCount = await page.locator('[role="checkbox"]').count();
     console.log(`  - 总任务数: ${allCount}`);
     results.push({ test: '筛选 - 全部', passed: allCount === 3 });
 
     // 测试 8: 进度条
     console.log('\n✓ 测试 8: 进度条显示');
+    await expect(page.locator('[role="progressbar"]')).toBeVisible({ timeout: 3000 });
     const progressText = await page.locator('text=33%').count();
     console.log(`  - 进度显示: ${progressText > 0 ? '33%' : '未找到'}`);
     results.push({ test: '进度条', passed: progressText > 0 });
 
-    // 测试 9: 删除任务
+    // 测试 9: 删除任务（通过确认对话框）
     console.log('\n✓ 测试 9: 删除任务');
-    const deleteButton = await page.locator('.group').first().locator('button:has(svg)');
-    await deleteButton.hover();
-    await page.waitForTimeout(300);
-    // 找到垃圾桶图标按钮
-    const trashButton = await page.locator('.group').first().locator('button').last();
-    await trashButton.click();
-    await page.waitForTimeout(300);
-    const afterDeleteCount = await page.locator('.group').count();
+    // 先点击删除按钮
+    const firstDeleteBtn = page.locator('[aria-label="删除任务"]').first();
+    await firstDeleteBtn.click();
+    // 等待确认按钮出现
+    await expect(page.locator('button[aria-label="确认删除"]')).toBeVisible({ timeout: 3000 });
+    // 确认删除
+    await page.locator('button[aria-label="确认删除"]').click();
+    // 等待任务数量减少
+    await expect(page.locator('[role="checkbox"]')).toHaveCount(2, { timeout: 3000 });
+    const afterDeleteCount = await page.locator('[role="checkbox"]').count();
     console.log(`  - 删除后任务数: ${afterDeleteCount}`);
     results.push({ test: '删除任务', passed: afterDeleteCount === 2 });
 
-    // 测试 10: 空状态
-    console.log('\n✓ 测试 10: 空状态（删除所有任务）');
-    // 清除所有任务
-    const groups = await page.locator('.group').all();
+    // 测试 10: 撤销删除
+    console.log('\n✓ 测试 10: 撤销删除');
+    await expect(page.locator('text=撤销')).toBeVisible({ timeout: 3000 });
+    await page.locator('text=撤销').click();
+    await expect(page.locator('[role="checkbox"]')).toHaveCount(3, { timeout: 3000 });
+    const afterUndoCount = await page.locator('[role="checkbox"]').count();
+    console.log(`  - 撤销后任务数: ${afterUndoCount}`);
+    results.push({ test: '撤销删除', passed: afterUndoCount === 3 });
+
+    // 测试 11: 空状态（删除所有任务）
+    console.log('\n✓ 测试 11: 空状态');
+    const groups = await page.locator('[aria-label="删除任务"]').all();
     for (const group of groups) {
-      const trashBtn = group.locator('button').last();
-      await trashBtn.click();
-      await page.waitForTimeout(300);
+      await group.click();
+      await page.locator('button[aria-label="确认删除"]').click();
+      // 等待删除动画完成
+      await expect(page.locator('text=撤销')).toBeVisible({ timeout: 3000 }).catch(() => {});
     }
     const emptyStateText = await page.locator('text=开始添加你的第一个任务吧').count();
     console.log(`  - 空状态提示: ${emptyStateText > 0 ? '显示' : '未显示'}`);
