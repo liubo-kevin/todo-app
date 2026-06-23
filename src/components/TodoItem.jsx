@@ -3,18 +3,28 @@ import { motion, useDragControls, AnimatePresence } from 'framer-motion'
 import { TrashIcon, PencilIcon } from '@heroicons/react/24/outline'
 import { CheckIcon as CheckSolidIcon } from '@heroicons/react/24/solid'
 
+/**
+ * 单个 Todo 项组件
+ * - 支持左滑删除
+ * - 支持双击进入编辑模式
+ * - 显示分类标签、优先级图标和创建日期
+ */
 export function TodoItem({ todo, onToggle, onDelete, onEdit, categories }) {
   const [isEditing, setIsEditing] = useState(false)
   const [editText, setEditText] = useState(todo.text)
   const dragControls = useDragControls()
 
+  // 根据 todo 的分类 ID 找到对应的分类信息
   const category = categories.find(c => c.id === todo.category)
+  // 优先级 -> 表情符号映射
   const priorityEmojis = { low: '🟢', medium: '🟡', high: '🔴' }
 
+  /** 保存编辑内容 */
   const handleSave = () => {
     if (editText.trim()) {
       onEdit(todo.id, editText.trim())
     } else {
+      // 如果输入为空，恢复到原始文本
       setEditText(todo.text)
     }
     setIsEditing(false)

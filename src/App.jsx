@@ -7,11 +7,20 @@ import { TodoItem } from './components/TodoItem'
 import { ProgressBar } from './components/ProgressBar'
 import { FilterBar } from './components/FilterBar'
 
+/**
+ * 应用根组件
+ * - 整合所有子组件构成完整的 Todo 应用
+ * - 管理筛选状态（状态筛选 + 分类筛选）
+ */
 export default function App() {
   const { todos, addTodo, toggleTodo, deleteTodo, editTodo, clearCompleted, stats, categories, priorities } = useTodos()
+
+  // 筛选状态：全部 / 进行中 / 已完成
   const [filter, setFilter] = useState('all')
+  // 分类筛选状态
   const [categoryFilter, setCategoryFilter] = useState('all')
 
+  // 根据筛选条件过滤 todo 列表，用 useMemo 避免不必要的重复计算
   const filteredTodos = useMemo(() => {
     return todos.filter(todo => {
       if (filter === 'active' && todo.completed) return false

@@ -2,25 +2,32 @@ import { useState, useRef, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { PlusIcon, SparklesIcon } from '@heroicons/react/24/outline'
 
+/**
+ * 新增任务的输入组件
+ * - 点击展开分类和优先级选项
+ * - 支持表单提交（回车或点击 + 按钮）
+ */
 export function TodoInput({ onAdd, categories, priorities }) {
-  const [text, setText] = useState('')
-  const [category, setCategory] = useState('personal')
-  const [priority, setPriority] = useState('medium')
-  const [isExpanded, setIsExpanded] = useState(false)
+  const [text, setText] = useState('')        // 输入文本
+  const [category, setCategory] = useState('personal')  // 默认分类：个人
+  const [priority, setPriority] = useState('medium')    // 默认优先级：中
+  const [isExpanded, setIsExpanded] = useState(false)   // 是否展开高级选项
   const inputRef = useRef(null)
 
+  // 展开时自动聚焦到输入框
   useEffect(() => {
     if (isExpanded && inputRef.current) {
       inputRef.current.focus()
     }
   }, [isExpanded])
 
+  /** 提交新任务 */
   const handleSubmit = (e) => {
     e.preventDefault()
     if (!text.trim()) return
     onAdd(text.trim(), category, priority)
     setText('')
-    setPriority('medium')
+    setPriority('medium')  // 重置优先级为默认
   }
 
   return (

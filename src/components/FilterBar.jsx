@@ -1,5 +1,9 @@
 import { motion } from 'framer-motion'
 
+/**
+ * 筛选栏组件
+ * - 提供「全部 / 进行中 / 已完成」三种筛选模式
+ */
 export function FilterBar({ filter, onFilterChange, categories }) {
   const filters = [
     { id: 'all', label: '全部', icon: '📋' },

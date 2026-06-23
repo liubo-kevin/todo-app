@@ -1,5 +1,11 @@
 import { motion } from 'framer-motion'
 
+/**
+ * 进度条组件
+ * - 显示整体完成进度百分比
+ * - 附带已完成数量和总计数量
+ * - 带有流光闪烁动画效果
+ */
 export function ProgressBar({ stats }) {
   const { progress, completed, total } = stats
 
